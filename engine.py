@@ -9,6 +9,7 @@ import sys
 import threading
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import unquote
 
 try:
     import customtkinter as ctk
@@ -20,7 +21,7 @@ except ImportError:
 import requests
 import yt_dlp
 
-APP_VERSION = "1.65.0"
+APP_VERSION = "1.66.0"
 SETTINGS_DIR = Path.home() / ".downloadermd"
 SETTINGS_DIR.mkdir(exist_ok=True)
 HISTORY_FILE = SETTINGS_DIR / "history.json"
@@ -73,7 +74,7 @@ class Downloader:
         lower = self.url.lower()
         if any(s in lower for s in video_sites):
             return False
-        extensions = (".mp4", ".mkv", ".webm", ".mp3", ".m4a", ".zip", ".rar", ".pdf", ".exe", ".iso", ".7z", ".flac", ".wav", ".ogg", ".aac", ".jpg", ".png", ".gif", ".tar", ".gz")
+        extensions = (".mp4", ".mkv", ".webm", ".mp3", ".m4a", ".zip", ".rar", ".pdf", ".exe", ".iso", ".7z", ".flac", ".wav", ".ogg", ".aac", ".jpg", ".png", ".gif", ".tar", ".gz", ".webp", ".avif")
         return any(lower.endswith(ext) for ext in extensions) or any(f".{ext}?" in lower for ext in [e[1:] for e in extensions])
 
     def download(self, progress_callback=None):
@@ -84,7 +85,9 @@ class Downloader:
 
     def _download_direct(self, progress_callback):
         headers = {"User-Agent": DEFAULT_UA}
-        local_filename = self.output_dir / self.url.split("/")[-1].split("?")[0]
+        raw_name = self.url.split("/")[-1].split("?")[0]
+        filename = unquote(raw_name) or "download"
+        local_filename = self.output_dir / filename
         mode = "ab" if local_filename.exists() else "wb"
         resume_pos = local_filename.stat().st_size if local_filename.exists() else 0
         if resume_pos:
@@ -152,14 +155,14 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
             return
         super().__init__()
         self.title(f"DownloaderMD v{APP_VERSION}")
-        self.geometry("700x500")
+        self.geometry("700x520")
         ctk.set_appearance_mode("dark")
         ctk.set_default_color_theme("blue")
 
         self.cfg = load_config()
         self.protocol("WM_DELETE_WINDOW", self.on_close)
 
-        self.url_entry = ctk.CTkEntry(self, placeholder_text="Pega el link aquí...", width=500)
+        self.url_entry = ctk.CTkEntry(self, placeholder_text="Pega el link aquí...", width=520)
         self.url_entry.pack(pady=10, padx=20)
 
         opts = ctk.CTkFrame(self)
@@ -170,7 +173,7 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
         ctk.CTkRadioButton(opts, text="Audio (MP3)", variable=self.format_var, value="audio").pack(side="left", padx=10)
 
         self.quality_var = ctk.StringVar(value=self.cfg.get("quality", "720"))
-        ctk.CTkComboBox(opts, values=["360", "480", "720", "1080", "best"], variable=self.quality_var).pack(side="left", padx=10)
+        ctk.CTkComboBox(opts, values=["360", "480", "720", "1080", "1440", "best"], variable=self.quality_var).pack(side="left", padx=10)
 
         self.folder_btn = ctk.CTkButton(opts, text="Carpeta", command=self.choose_folder)
         self.folder_btn.pack(side="left", padx=10)
@@ -186,7 +189,7 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
         self.status = ctk.CTkLabel(self, text="Listo")
         self.status.pack(pady=5)
 
-        self.history_box = ctk.CTkTextbox(self, height=150)
+        self.history_box = ctk.CTkTextbox(self, height=160)
         self.history_box.pack(pady=10, padx=20, fill="both", expand=True)
         self.refresh_history()
 

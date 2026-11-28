@@ -1,3 +1,14 @@
+## [1.66.0] - 2026-11-28
+
+### Cambiado
+- Version 1.66.0
+- Unificación de versión en todos los archivos (engine, setup, README, index)
+- Mejor manejo de nombres de archivo en descargas directas (decodificación URL)
+- Más extensiones soportadas en detección de links directos
+- Opción de calidad 1440p en la GUI
+- Limpieza de archivos sobrantes del antiguo packing base64
+- Documentación y página de GitHub Pages alineados a 1.66.0
+
 ## [1.65.0] - 2026-11-27
 
 ### Cambiado
