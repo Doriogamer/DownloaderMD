@@ -5,6 +5,7 @@
 import argparse
 import json
 import os
+import re
 import sys
 import threading
 from datetime import datetime
@@ -21,7 +22,7 @@ except ImportError:
 import requests
 import yt_dlp
 
-APP_VERSION = "1.66.0"
+APP_VERSION = "1.67.0"
 SETTINGS_DIR = Path.home() / ".downloadermd"
 SETTINGS_DIR.mkdir(exist_ok=True)
 HISTORY_FILE = SETTINGS_DIR / "history.json"
@@ -54,6 +55,21 @@ def save_history(entry):
     hist = hist[:50]
     HISTORY_FILE.write_text(json.dumps(hist, indent=2), encoding="utf-8")
 
+def _filename_from_cd(cd_header: str) -> str | None:
+    if not cd_header:
+        return None
+    # Prefer filename*
+    m = re.search(r"filename\*\s*=\s*([^;]+)", cd_header, re.IGNORECASE)
+    if m:
+        val = m.group(1).strip().strip('"')
+        if val.lower().startswith("utf-8''"):
+            val = unquote(val[7:])
+        return val
+    m = re.search(r"filename\s*=\s*([^;]+)", cd_header, re.IGNORECASE)
+    if m:
+        return m.group(1).strip().strip('"')
+    return None
+
 class Downloader:
     def __init__(self, url, output_dir, format_="video", quality="720", audio_format="mp3", audio_quality="320",
                  cookies=None, proxy=None, extra_opts=None):
@@ -69,12 +85,11 @@ class Downloader:
         self.extra_opts = extra_opts or {}
 
     def is_direct_link(self):
-        # Simple heuristic: not a known video platform and looks like a file
         video_sites = ("youtube", "youtu.be", "tiktok", "instagram", "twitter", "x.com", "facebook", "vimeo", "twitch", "soundcloud", "reddit", "dailymotion", "bilibili")
         lower = self.url.lower()
         if any(s in lower for s in video_sites):
             return False
-        extensions = (".mp4", ".mkv", ".webm", ".mp3", ".m4a", ".zip", ".rar", ".pdf", ".exe", ".iso", ".7z", ".flac", ".wav", ".ogg", ".aac", ".jpg", ".png", ".gif", ".tar", ".gz", ".webp", ".avif")
+        extensions = (".mp4", ".mkv", ".webm", ".mp3", ".m4a", ".zip", ".rar", ".pdf", ".exe", ".iso", ".7z", ".flac", ".wav", ".ogg", ".aac", ".jpg", ".png", ".gif", ".tar", ".gz", ".webp", ".avif", ".mov", ".avi")
         return any(lower.endswith(ext) for ext in extensions) or any(f".{ext}?" in lower for ext in [e[1:] for e in extensions])
 
     def download(self, progress_callback=None):
@@ -92,18 +107,38 @@ class Downloader:
         resume_pos = local_filename.stat().st_size if local_filename.exists() else 0
         if resume_pos:
             headers["Range"] = f"bytes={resume_pos}-"
+
         try:
-            with requests.get(self.url, headers=headers, stream=True, timeout=30) as r:
+            with requests.get(self.url, headers=headers, stream=True, timeout=60, allow_redirects=True) as r:
                 r.raise_for_status()
-                total = int(r.headers.get("content-length", 0)) + resume_pos
+                # Try better filename from headers
+                cd = r.headers.get("content-disposition") or r.headers.get("Content-Disposition")
+                better = _filename_from_cd(cd)
+                if better:
+                    filename = better
+                    local_filename = self.output_dir / filename
+                    # Recalculate resume if name changed
+                    if local_filename.exists() and mode == "ab":
+                        resume_pos = local_filename.stat().st_size
+                        if resume_pos:
+                            # Restart request with new name if needed (simple case)
+                            pass
+
+                total = int(r.headers.get("content-length", 0))
+                if r.status_code == 206:
+                    total += resume_pos
+                else:
+                    resume_pos = 0
+                    mode = "wb"
+
                 downloaded = resume_pos
                 with open(local_filename, mode) as f:
-                    for chunk in r.iter_content(chunk_size=8192):
+                    for chunk in r.iter_content(chunk_size=1024 * 64):
                         if chunk:
                             f.write(chunk)
                             downloaded += len(chunk)
                             if progress_callback and total:
-                                progress_callback(downloaded / total * 100)
+                                progress_callback(min(100.0, downloaded / total * 100))
             return str(local_filename)
         except Exception as e:
             raise RuntimeError(f"Direct download failed: {e}")
@@ -155,14 +190,14 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
             return
         super().__init__()
         self.title(f"DownloaderMD v{APP_VERSION}")
-        self.geometry("700x520")
+        self.geometry("720x540")
         ctk.set_appearance_mode("dark")
         ctk.set_default_color_theme("blue")
 
         self.cfg = load_config()
         self.protocol("WM_DELETE_WINDOW", self.on_close)
 
-        self.url_entry = ctk.CTkEntry(self, placeholder_text="Pega el link aquí...", width=520)
+        self.url_entry = ctk.CTkEntry(self, placeholder_text="Pega el link aquí...", width=540)
         self.url_entry.pack(pady=10, padx=20)
 
         opts = ctk.CTkFrame(self)
@@ -173,7 +208,7 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
         ctk.CTkRadioButton(opts, text="Audio (MP3)", variable=self.format_var, value="audio").pack(side="left", padx=10)
 
         self.quality_var = ctk.StringVar(value=self.cfg.get("quality", "720"))
-        ctk.CTkComboBox(opts, values=["360", "480", "720", "1080", "1440", "best"], variable=self.quality_var).pack(side="left", padx=10)
+        ctk.CTkComboBox(opts, values=["360", "480", "720", "1080", "1440", "2160", "best"], variable=self.quality_var).pack(side="left", padx=10)
 
         self.folder_btn = ctk.CTkButton(opts, text="Carpeta", command=self.choose_folder)
         self.folder_btn.pack(side="left", padx=10)
