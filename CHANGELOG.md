@@ -1,3 +1,13 @@
+## [1.67.0] - 2026-11-29
+
+### Mejorado
+- Mejor extracción de nombres de archivo desde Content-Disposition en descargas directas
+- Soporte de calidad 2160p (4K) en la GUI
+- Manejo más robusto de reanudación (Range / 206)
+- Chunks más grandes y timeout aumentado en descargas directas
+- Más extensiones reconocidas para links directos
+- Documentación y versión unificadas a 1.67.0
+
 ## [1.66.0] - 2026-11-28
 
 ### Cambiado
