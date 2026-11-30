@@ -22,7 +22,7 @@ except ImportError:
 import requests
 import yt_dlp
 
-APP_VERSION = "1.67.0"
+APP_VERSION = "1.68.0"
 SETTINGS_DIR = Path.home() / ".downloadermd"
 SETTINGS_DIR.mkdir(exist_ok=True)
 HISTORY_FILE = SETTINGS_DIR / "history.json"
@@ -89,7 +89,7 @@ class Downloader:
         lower = self.url.lower()
         if any(s in lower for s in video_sites):
             return False
-        extensions = (".mp4", ".mkv", ".webm", ".mp3", ".m4a", ".zip", ".rar", ".pdf", ".exe", ".iso", ".7z", ".flac", ".wav", ".ogg", ".aac", ".jpg", ".png", ".gif", ".tar", ".gz", ".webp", ".avif", ".mov", ".avi")
+        extensions = (".mp4", ".mkv", ".webm", ".mp3", ".m4a", ".zip", ".rar", ".pdf", ".exe", ".iso", ".7z", ".flac", ".wav", ".ogg", ".aac", ".jpg", ".png", ".gif", ".tar", ".gz", ".webp", ".avif", ".mov", ".avi", ".epub", ".cbz", ".cbr")
         return any(lower.endswith(ext) for ext in extensions) or any(f".{ext}?" in lower for ext in [e[1:] for e in extensions])
 
     def download(self, progress_callback=None):

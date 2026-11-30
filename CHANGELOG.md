@@ -1,3 +1,12 @@
+## [1.68.0] - 2026-11-30
+
+### Cambiado
+- Version 1.68.0
+- User-Agent HTTP mantenido en Chrome 159 (estable actual)
+- Requisito yt-dlp >=2026.11.23 (ultima estable)
+- Mas extensiones reconocidas para links directos (.epub, .cbz, .cbr)
+- Documentacion y pagina de GitHub Pages alineados a 1.68.0
+
 ## [1.67.0] - 2026-11-29
 
 ### Mejorado
