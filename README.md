@@ -5,7 +5,7 @@ Interfaz grafica moderna. Funciona en Windows 10+. Rapido, facil y sin complicac
 
 ![Python](https://img.shields.io/badge/Python-3.11+-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
-![Version](https://img.shields.io/badge/Version-1.68.0-brightgreen)
+![Version](https://img.shields.io/badge/Version-1.69.0-brightgreen)
 ![Status](https://img.shields.io/badge/Status-Active-success)
 
 ---
@@ -16,7 +16,7 @@ Interfaz grafica moderna. Funciona en Windows 10+. Rapido, facil y sin complicac
 - **📑 Playlists**: Descarga listas de reproduccion
 - **🎵 Audio**: Extrae audio en mp3, m4a, opus, wav o flac (requiere ffmpeg)
 - **🌐 Enlaces directos**: Descarga cualquier archivo desde un link directo. Reanuda si el archivo ya existe a medias. Mejor detección de nombre de archivo.
-- **🎨 Interfaz moderna**: GUI estilo chat, intuitiva con CustomTkinter (incluye 4K)
+- **🎨 Interfaz moderna**: GUI estilo chat, intuitiva con CustomTkinter (incluye 4K). Soporte de cookies y proxy.
 - **💻 Multiplataforma**: Windows, Linux y macOS
 - **📜 Historial**: Ultimas descargas en history.json
 - **🍪 Cookies**: soporte para cookies
@@ -57,13 +57,15 @@ python main.py
 2. Pega un link en la barra de entrada
 3. Selecciona el formato (video o Audio)
 4. Elige la calidad (hasta 2160p) y la carpeta de destino
-5. Pulsa **DESCARGAR**
+5. Opcional: configura cookies.txt y/o proxy
+6. Pulsa **DESCARGAR**
 
 ### Linea de comandos
 
 ```bash
 python main.py "https://www.youtube.com/watch?v=dQw4w9WgXcQ" --format video --quality 720
 python main.py "https://www.youtube.com/watch?v=dQw4w9WgXcQ" --format mp3 -o ./Descargas
+python main.py "https://ejemplo.com/archivo.zip" --cookies cookies.txt --proxy http://127.0.0.1:8080
 ```
 
 ---

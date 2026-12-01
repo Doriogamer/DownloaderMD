@@ -1,3 +1,14 @@
+## [1.69.0] - 2026-12-01
+
+### Mejorado
+- GUI ampliada: campos para cookies.txt y proxy directamente en la interfaz
+- Mejor manejo de progreso indeterminado (modo indeterminate)
+- Descargas directas: chunks más grandes (128KB), timeout 90s, más extensiones (.srt, .vtt)
+- Detección de sitios de vídeo ampliada (incluye Threads)
+- Fragments concurrentes en yt-dlp (4)
+- Configuración persistente de cookies y proxy
+- Version unificada a 1.69.0
+
 ## [1.68.0] - 2026-11-30
 
 ### Cambiado
