@@ -22,7 +22,7 @@ except ImportError:
 import requests
 import yt_dlp
 
-APP_VERSION = "1.69.0"
+APP_VERSION = "1.70.0"
 SETTINGS_DIR = Path.home() / ".downloadermd"
 SETTINGS_DIR.mkdir(exist_ok=True)
 HISTORY_FILE = SETTINGS_DIR / "history.json"
@@ -75,6 +75,9 @@ def _filename_from_cd(cd_header: str) -> str | None:
         return m.group(1).strip().strip('"')
     return None
 
+def _sanitize_filename(name: str) -> str:
+    return re.sub(r'[<>:"/\\|?*]', '_', name).strip('. ')
+
 class Downloader:
     def __init__(self, url, output_dir, format_="video", quality="720", audio_format="mp3", audio_quality="320",
                  cookies=None, proxy=None, extra_opts=None):
@@ -90,11 +93,11 @@ class Downloader:
         self.extra_opts = extra_opts or {}
 
     def is_direct_link(self):
-        video_sites = ("youtube", "youtu.be", "tiktok", "instagram", "twitter", "x.com", "facebook", "vimeo", "twitch", "soundcloud", "reddit", "dailymotion", "bilibili", "threads")
+        video_sites = ("youtube", "youtu.be", "tiktok", "instagram", "twitter", "x.com", "facebook", "vimeo", "twitch", "soundcloud", "reddit", "dailymotion", "bilibili", "threads", "kick.com", "rumble", "odysee", "peertube")
         lower = self.url.lower()
         if any(s in lower for s in video_sites):
             return False
-        extensions = (".mp4", ".mkv", ".webm", ".mp3", ".m4a", ".zip", ".rar", ".pdf", ".exe", ".iso", ".7z", ".flac", ".wav", ".ogg", ".aac", ".jpg", ".png", ".gif", ".tar", ".gz", ".webp", ".avif", ".mov", ".avi", ".epub", ".cbz", ".cbr", ".srt", ".vtt")
+        extensions = (".mp4", ".mkv", ".webm", ".mp3", ".m4a", ".zip", ".rar", ".pdf", ".exe", ".iso", ".7z", ".flac", ".wav", ".ogg", ".aac", ".jpg", ".png", ".gif", ".tar", ".gz", ".webp", ".avif", ".mov", ".avi", ".epub", ".cbz", ".cbr", ".srt", ".vtt", ".ass", ".sub")
         return any(lower.endswith(ext) for ext in extensions) or any(f".{ext}?" in lower for ext in [e[1:] for e in extensions])
 
     def download(self, progress_callback=None):
@@ -106,27 +109,24 @@ class Downloader:
     def _download_direct(self, progress_callback):
         headers = {"User-Agent": DEFAULT_UA}
         raw_name = self.url.split("/")[-1].split("?")[0]
-        filename = unquote(raw_name) or "download"
+        filename = _sanitize_filename(unquote(raw_name) or "download")
         local_filename = self.output_dir / filename
         resume_pos = local_filename.stat().st_size if local_filename.exists() else 0
         if resume_pos:
             headers["Range"] = f"bytes={resume_pos}-"
 
         try:
-            with requests.get(self.url, headers=headers, stream=True, timeout=90, allow_redirects=True) as r:
+            with requests.get(self.url, headers=headers, stream=True, timeout=120, allow_redirects=True) as r:
                 r.raise_for_status()
                 cd = r.headers.get("content-disposition") or r.headers.get("Content-Disposition")
                 better = _filename_from_cd(cd)
-                if better and better != filename:
-                    filename = better
-                    local_filename = self.output_dir / filename
-                    # Recalcular posición si el nombre cambió
-                    if local_filename.exists():
-                        resume_pos = local_filename.stat().st_size
-                        if resume_pos and r.status_code != 206:
-                            # Reiniciar si no es partial
-                            headers["Range"] = f"bytes={resume_pos}-"
-                            # Nota: para simplicidad se continua; en casos complejos se puede rehacer el request
+                if better:
+                    better = _sanitize_filename(better)
+                    if better != filename:
+                        filename = better
+                        local_filename = self.output_dir / filename
+                        if local_filename.exists():
+                            resume_pos = local_filename.stat().st_size
 
                 total = int(r.headers.get("content-length", 0))
                 if r.status_code == 206:
@@ -137,14 +137,13 @@ class Downloader:
                 downloaded = resume_pos
                 mode = "ab" if resume_pos else "wb"
                 with open(local_filename, mode) as f:
-                    for chunk in r.iter_content(chunk_size=1024 * 128):
+                    for chunk in r.iter_content(chunk_size=1024 * 256):
                         if chunk:
                             f.write(chunk)
                             downloaded += len(chunk)
                             if progress_callback and total:
                                 progress_callback(min(100.0, downloaded / total * 100))
                             elif progress_callback and not total:
-                                # Progreso indeterminado
                                 progress_callback(-1)
             return str(local_filename)
         except Exception as e:
@@ -156,7 +155,9 @@ class Downloader:
             "quiet": True,
             "no_warnings": True,
             "http_headers": {"User-Agent": DEFAULT_UA},
-            "concurrent_fragment_downloads": 4,
+            "concurrent_fragment_downloads": 8,
+            "retries": 10,
+            "fragment_retries": 10,
         }
         if self.proxy:
             ydl_opts["proxy"] = self.proxy
@@ -200,14 +201,14 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
             return
         super().__init__()
         self.title(f"DownloaderMD v{APP_VERSION}")
-        self.geometry("780x620")
+        self.geometry("800x640")
         ctk.set_appearance_mode("dark")
         ctk.set_default_color_theme("blue")
 
         self.cfg = load_config()
         self.protocol("WM_DELETE_WINDOW", self.on_close)
 
-        self.url_entry = ctk.CTkEntry(self, placeholder_text="Pega el link aquí (YouTube, TikTok, link directo...)", width=600)
+        self.url_entry = ctk.CTkEntry(self, placeholder_text="Pega el link aquí (YouTube, TikTok, link directo...)", width=620)
         self.url_entry.pack(pady=10, padx=20)
 
         opts = ctk.CTkFrame(self)
@@ -222,7 +223,7 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
 
         self.folder_btn = ctk.CTkButton(opts, text="Carpeta", command=self.choose_folder, width=80)
         self.folder_btn.pack(side="left", padx=10)
-        self.folder_label = ctk.CTkLabel(opts, text=self.cfg.get("output_dir", "Downloads")[-35:])
+        self.folder_label = ctk.CTkLabel(opts, text=self.cfg.get("output_dir", "Downloads")[-40:])
         self.folder_label.pack(side="left", padx=5)
 
         # Opciones avanzadas
@@ -245,7 +246,7 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
         self.progress = ctk.CTkProgressBar(self)
         self.progress.pack(pady=5, padx=20, fill="x")
         self.progress.set(0)
-        self.status = ctk.CTkLabel(self, text="Listo")
+        self.status = ctk.CTkLabel(self, text="Listo - v1.70.0")
         self.status.pack(pady=5)
 
         self.history_box = ctk.CTkTextbox(self, height=180)

@@ -1,3 +1,14 @@
+## [1.70.0] - 2026-12-03
+
+### Mejorado
+- Version 1.70.0
+- Descargas directas: chunks de 256KB, timeout 120s, sanitización de nombres de archivo
+- Más sitios de vídeo detectados (Kick, Rumble, Odysee, PeerTube)
+- Más reintentos y fragments concurrentes (8) en yt-dlp
+- Extensiones adicionales para subtítulos (.ass, .sub)
+- GUI ligeramente más ancha y status actualizado
+- Documentación actualizada con nota sobre actualización de yt-dlp
+
 ## [1.69.0] - 2026-12-01
 
 ### Mejorado
