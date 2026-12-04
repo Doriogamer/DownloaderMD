@@ -1,3 +1,11 @@
+## [1.70.0] - 2026-12-04
+
+### Mejorado
+- User-Agent actualizado a Chrome 159.0.8154.59
+- Descargas directas: chunks de 256KB y timeout de 120s
+- Fragmentos concurrentes de yt-dlp aumentados a 5
+- Versión unificada a 1.70.0 en todos los archivos
+
 ## [1.69.0] - 2026-12-01
 
 ### Mejorado

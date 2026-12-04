@@ -22,13 +22,13 @@ except ImportError:
 import requests
 import yt_dlp
 
-APP_VERSION = "1.69.0"
+APP_VERSION = "1.70.0"
 SETTINGS_DIR = Path.home() / ".downloadermd"
 SETTINGS_DIR.mkdir(exist_ok=True)
 HISTORY_FILE = SETTINGS_DIR / "history.json"
 CONFIG_FILE = SETTINGS_DIR / "config.json"
 
-DEFAULT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+DEFAULT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.59 Safari/537.36"
 
 def load_config():
     if CONFIG_FILE.exists():
@@ -113,20 +113,17 @@ class Downloader:
             headers["Range"] = f"bytes={resume_pos}-"
 
         try:
-            with requests.get(self.url, headers=headers, stream=True, timeout=90, allow_redirects=True) as r:
+            with requests.get(self.url, headers=headers, stream=True, timeout=120, allow_redirects=True) as r:
                 r.raise_for_status()
                 cd = r.headers.get("content-disposition") or r.headers.get("Content-Disposition")
                 better = _filename_from_cd(cd)
                 if better and better != filename:
                     filename = better
                     local_filename = self.output_dir / filename
-                    # Recalcular posición si el nombre cambió
                     if local_filename.exists():
                         resume_pos = local_filename.stat().st_size
                         if resume_pos and r.status_code != 206:
-                            # Reiniciar si no es partial
                             headers["Range"] = f"bytes={resume_pos}-"
-                            # Nota: para simplicidad se continua; en casos complejos se puede rehacer el request
 
                 total = int(r.headers.get("content-length", 0))
                 if r.status_code == 206:
@@ -137,14 +134,13 @@ class Downloader:
                 downloaded = resume_pos
                 mode = "ab" if resume_pos else "wb"
                 with open(local_filename, mode) as f:
-                    for chunk in r.iter_content(chunk_size=1024 * 128):
+                    for chunk in r.iter_content(chunk_size=1024 * 256):
                         if chunk:
                             f.write(chunk)
                             downloaded += len(chunk)
                             if progress_callback and total:
                                 progress_callback(min(100.0, downloaded / total * 100))
                             elif progress_callback and not total:
-                                # Progreso indeterminado
                                 progress_callback(-1)
             return str(local_filename)
         except Exception as e:
@@ -156,7 +152,7 @@ class Downloader:
             "quiet": True,
             "no_warnings": True,
             "http_headers": {"User-Agent": DEFAULT_UA},
-            "concurrent_fragment_downloads": 4,
+            "concurrent_fragment_downloads": 5,
         }
         if self.proxy:
             ydl_opts["proxy"] = self.proxy
@@ -225,7 +221,6 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
         self.folder_label = ctk.CTkLabel(opts, text=self.cfg.get("output_dir", "Downloads")[-35:])
         self.folder_label.pack(side="left", padx=5)
 
-        # Opciones avanzadas
         adv = ctk.CTkFrame(self)
         adv.pack(pady=5, fill="x", padx=20)
         ctk.CTkLabel(adv, text="Cookies:").pack(side="left", padx=5)
