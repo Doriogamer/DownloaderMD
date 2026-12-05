@@ -5,7 +5,7 @@ Interfaz grafica moderna. Funciona en Windows 10+. Rapido, facil y sin complicac
 
 ![Python](https://img.shields.io/badge/Python-3.11+-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
-![Version](https://img.shields.io/badge/Version-1.70.0-brightgreen)
+![Version](https://img.shields.io/badge/Version-1.71.0-brightgreen)
 ![Status](https://img.shields.io/badge/Status-Active-success)
 
 ---
@@ -15,8 +15,8 @@ Interfaz grafica moderna. Funciona en Windows 10+. Rapido, facil y sin complicac
 - **📺 YouTube y mas**: YouTube, TikTok, Instagram, Threads, X/Twitter, Facebook, Vimeo, Twitch, SoundCloud, Reddit, Dailymotion, Bilibili y muchos más sitios compatibles con yt-dlp
 - **📑 Playlists**: Descarga listas de reproduccion
 - **🎵 Audio**: Extrae audio en mp3, m4a, opus, wav o flac (requiere ffmpeg)
-- **🌐 Enlaces directos**: Descarga cualquier archivo desde un link directo. Reanuda si el archivo ya existe a medias. Mejor detección de nombre de archivo.
-- **🎨 Interfaz moderna**: GUI estilo chat, intuitiva con CustomTkinter (incluye 4K). Soporte de cookies y proxy.
+- **🌐 Enlaces directos**: Descarga cualquier archivo desde un link directo. Reanuda si el archivo ya existe a medias. Mejor detección de nombre de archivo. Muestra velocidad.
+- **🎨 Interfaz moderna**: GUI estilo chat, intuitiva con CustomTkinter (incluye 4K). Soporte de cookies y proxy. Botón para limpiar historial.
 - **💻 Multiplataforma**: Windows, Linux y macOS
 - **📜 Historial**: Ultimas descargas en history.json
 - **🍪 Cookies**: soporte para cookies
@@ -73,7 +73,7 @@ python main.py "https://ejemplo.com/archivo.zip" --cookies cookies.txt --proxy h
 ## 📦 Dependencias
 
 ```
-yt-dlp>=2026.11.23
+yt-dlp>=2026.12.4
 requests>=2.32.0
 customtkinter>=6.0.0
 Pillow>=13.0.0
