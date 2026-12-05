@@ -8,6 +8,7 @@ import os
 import re
 import sys
 import threading
+import time
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import unquote
@@ -22,7 +23,7 @@ except ImportError:
 import requests
 import yt_dlp
 
-APP_VERSION = "1.70.0"
+APP_VERSION = "1.71.0"
 SETTINGS_DIR = Path.home() / ".downloadermd"
 SETTINGS_DIR.mkdir(exist_ok=True)
 HISTORY_FILE = SETTINGS_DIR / "history.json"
@@ -61,6 +62,9 @@ def save_history(entry):
     hist = hist[:50]
     HISTORY_FILE.write_text(json.dumps(hist, indent=2), encoding="utf-8")
 
+def clear_history():
+    HISTORY_FILE.write_text("[]", encoding="utf-8")
+
 def _filename_from_cd(cd_header: str) -> str | None:
     if not cd_header:
         return None
@@ -94,7 +98,7 @@ class Downloader:
         lower = self.url.lower()
         if any(s in lower for s in video_sites):
             return False
-        extensions = (".mp4", ".mkv", ".webm", ".mp3", ".m4a", ".zip", ".rar", ".pdf", ".exe", ".iso", ".7z", ".flac", ".wav", ".ogg", ".aac", ".jpg", ".png", ".gif", ".tar", ".gz", ".webp", ".avif", ".mov", ".avi", ".epub", ".cbz", ".cbr", ".srt", ".vtt")
+        extensions = (".mp4", ".mkv", ".webm", ".mp3", ".m4a", ".zip", ".rar", ".pdf", ".exe", ".iso", ".7z", ".flac", ".wav", ".ogg", ".aac", ".jpg", ".png", ".gif", ".tar", ".gz", ".webp", ".avif", ".mov", ".avi", ".epub", ".cbz", ".cbr", ".srt", ".vtt", ".ass", ".m3u8")
         return any(lower.endswith(ext) for ext in extensions) or any(f".{ext}?" in lower for ext in [e[1:] for e in extensions])
 
     def download(self, progress_callback=None):
@@ -112,39 +116,50 @@ class Downloader:
         if resume_pos:
             headers["Range"] = f"bytes={resume_pos}-"
 
-        try:
-            with requests.get(self.url, headers=headers, stream=True, timeout=120, allow_redirects=True) as r:
-                r.raise_for_status()
-                cd = r.headers.get("content-disposition") or r.headers.get("Content-Disposition")
-                better = _filename_from_cd(cd)
-                if better and better != filename:
-                    filename = better
-                    local_filename = self.output_dir / filename
-                    if local_filename.exists():
-                        resume_pos = local_filename.stat().st_size
-                        if resume_pos and r.status_code != 206:
-                            headers["Range"] = f"bytes={resume_pos}-"
+        session = requests.Session()
+        if self.proxy:
+            session.proxies = {"http": self.proxy, "https": self.proxy}
 
-                total = int(r.headers.get("content-length", 0))
-                if r.status_code == 206:
-                    total += resume_pos
-                else:
-                    resume_pos = 0
+        for attempt in range(3):
+            try:
+                with session.get(self.url, headers=headers, stream=True, timeout=120, allow_redirects=True) as r:
+                    r.raise_for_status()
+                    cd = r.headers.get("content-disposition") or r.headers.get("Content-Disposition")
+                    better = _filename_from_cd(cd)
+                    if better and better != filename:
+                        filename = better
+                        local_filename = self.output_dir / filename
+                        if local_filename.exists():
+                            resume_pos = local_filename.stat().st_size
+                            if resume_pos and r.status_code != 206:
+                                headers["Range"] = f"bytes={resume_pos}-"
 
-                downloaded = resume_pos
-                mode = "ab" if resume_pos else "wb"
-                with open(local_filename, mode) as f:
-                    for chunk in r.iter_content(chunk_size=1024 * 256):
-                        if chunk:
-                            f.write(chunk)
-                            downloaded += len(chunk)
-                            if progress_callback and total:
-                                progress_callback(min(100.0, downloaded / total * 100))
-                            elif progress_callback and not total:
-                                progress_callback(-1)
-            return str(local_filename)
-        except Exception as e:
-            raise RuntimeError(f"Descarga directa falló: {e}")
+                    total = int(r.headers.get("content-length", 0))
+                    if r.status_code == 206:
+                        total += resume_pos
+                    else:
+                        resume_pos = 0
+
+                    downloaded = resume_pos
+                    mode = "ab" if resume_pos else "wb"
+                    start_time = time.time()
+                    with open(local_filename, mode) as f:
+                        for chunk in r.iter_content(chunk_size=1024 * 512):
+                            if chunk:
+                                f.write(chunk)
+                                downloaded += len(chunk)
+                                elapsed = time.time() - start_time
+                                speed = downloaded / elapsed if elapsed > 0 else 0
+                                if progress_callback and total:
+                                    progress_callback(min(100.0, downloaded / total * 100), speed)
+                                elif progress_callback and not total:
+                                    progress_callback(-1, speed)
+                    return str(local_filename)
+            except Exception as e:
+                if attempt == 2:
+                    raise RuntimeError(f"Descarga directa falló después de 3 intentos: {e}")
+                time.sleep(2)
+        return str(local_filename)
 
     def _download_ytdlp(self, progress_callback):
         ydl_opts = {
@@ -152,7 +167,9 @@ class Downloader:
             "quiet": True,
             "no_warnings": True,
             "http_headers": {"User-Agent": DEFAULT_UA},
-            "concurrent_fragment_downloads": 5,
+            "concurrent_fragment_downloads": 8,
+            "retries": 10,
+            "fragment_retries": 10,
         }
         if self.proxy:
             ydl_opts["proxy"] = self.proxy
@@ -178,10 +195,11 @@ class Downloader:
             if d["status"] == "downloading" and progress_callback:
                 total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
                 downloaded = d.get("downloaded_bytes", 0)
+                speed = d.get("speed") or 0
                 if total:
-                    progress_callback(downloaded / total * 100)
+                    progress_callback(downloaded / total * 100, speed)
                 else:
-                    progress_callback(-1)
+                    progress_callback(-1, speed)
 
         ydl_opts["progress_hooks"] = [hook]
 
@@ -196,14 +214,14 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
             return
         super().__init__()
         self.title(f"DownloaderMD v{APP_VERSION}")
-        self.geometry("780x620")
+        self.geometry("820x680")
         ctk.set_appearance_mode("dark")
         ctk.set_default_color_theme("blue")
 
         self.cfg = load_config()
         self.protocol("WM_DELETE_WINDOW", self.on_close)
 
-        self.url_entry = ctk.CTkEntry(self, placeholder_text="Pega el link aquí (YouTube, TikTok, link directo...)", width=600)
+        self.url_entry = ctk.CTkEntry(self, placeholder_text="Pega el link aquí (YouTube, TikTok, link directo...)", width=640)
         self.url_entry.pack(pady=10, padx=20)
 
         opts = ctk.CTkFrame(self)
@@ -234,8 +252,12 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
         self.proxy_entry.insert(0, self.cfg.get("proxy", ""))
         self.proxy_entry.pack(side="left", padx=5)
 
-        self.dl_btn = ctk.CTkButton(self, text="DESCARGAR", command=self.start_download, height=40)
-        self.dl_btn.pack(pady=12)
+        btn_frame = ctk.CTkFrame(self)
+        btn_frame.pack(pady=8)
+        self.dl_btn = ctk.CTkButton(btn_frame, text="DESCARGAR", command=self.start_download, height=40, width=200)
+        self.dl_btn.pack(side="left", padx=10)
+        self.clear_btn = ctk.CTkButton(btn_frame, text="Limpiar historial", command=self.clear_hist, width=140, fg_color="gray")
+        self.clear_btn.pack(side="left", padx=10)
 
         self.progress = ctk.CTkProgressBar(self)
         self.progress.pack(pady=5, padx=20, fill="x")
@@ -243,7 +265,7 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
         self.status = ctk.CTkLabel(self, text="Listo")
         self.status.pack(pady=5)
 
-        self.history_box = ctk.CTkTextbox(self, height=180)
+        self.history_box = ctk.CTkTextbox(self, height=200)
         self.history_box.pack(pady=10, padx=20, fill="both", expand=True)
         self.refresh_history()
 
@@ -263,8 +285,13 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
     def refresh_history(self):
         hist = load_history()
         self.history_box.delete("1.0", "end")
-        for h in hist[:12]:
-            self.history_box.insert("end", f"{h.get('time', '')} - {h.get('title', h.get('url', ''))[:70]}\n")
+        for h in hist[:15]:
+            self.history_box.insert("end", f"{h.get('time', '')} - {h.get('title', h.get('url', ''))[:80]}\n")
+
+    def clear_hist(self):
+        clear_history()
+        self.refresh_history()
+        self.status.configure(text="Historial limpiado")
 
     def start_download(self):
         url = self.url_entry.get().strip()
@@ -288,14 +315,18 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
                 cookies=cookies,
                 proxy=proxy,
             )
-            def cb(p):
+            def cb(p, speed=0):
                 if p < 0:
                     self.after(0, lambda: self.progress.configure(mode="indeterminate"))
                     self.after(0, lambda: self.progress.start())
+                    spd = f" | {speed/1024/1024:.1f} MB/s" if speed else ""
+                    self.after(0, lambda: self.status.configure(text=f"Descargando...{spd}"))
                 else:
                     self.after(0, lambda: self.progress.stop())
                     self.after(0, lambda: self.progress.configure(mode="determinate"))
                     self.after(0, lambda: self.progress.set(p / 100))
+                    spd = f" | {speed/1024/1024:.1f} MB/s" if speed else ""
+                    self.after(0, lambda: self.status.configure(text=f"Descargando {p:.1f}%{spd}"))
             result = dl.download(cb)
             entry = {
                 "time": datetime.now().strftime("%Y-%m-%d %H:%M"),
