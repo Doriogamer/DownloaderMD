@@ -1,3 +1,14 @@
+## [1.71.0] - 2026-12-05
+
+### Mejorado
+- Velocidad de descarga mostrada en tiempo real en la GUI
+- Botón para limpiar el historial
+- Fragmentos concurrentes de yt-dlp aumentados a 8
+- Descargas directas: chunks de 512KB, 3 reintentos, mejor manejo de proxy
+- Más extensiones reconocidas (.ass, .m3u8)
+- Versión unificada a 1.71.0
+- Requisito yt-dlp actualizado a >=2026.12.4
+
 ## [1.70.0] - 2026-12-04
 
 ### Mejorado
