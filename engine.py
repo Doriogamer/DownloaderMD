@@ -23,7 +23,7 @@ except ImportError:
 import requests
 import yt_dlp
 
-APP_VERSION = "1.71.0"
+APP_VERSION = "1.72.0"
 SETTINGS_DIR = Path.home() / ".downloadermd"
 SETTINGS_DIR.mkdir(exist_ok=True)
 HISTORY_FILE = SETTINGS_DIR / "history.json"
@@ -120,9 +120,9 @@ class Downloader:
         if self.proxy:
             session.proxies = {"http": self.proxy, "https": self.proxy}
 
-        for attempt in range(3):
+        for attempt in range(5):
             try:
-                with session.get(self.url, headers=headers, stream=True, timeout=120, allow_redirects=True) as r:
+                with session.get(self.url, headers=headers, stream=True, timeout=180, allow_redirects=True) as r:
                     r.raise_for_status()
                     cd = r.headers.get("content-disposition") or r.headers.get("Content-Disposition")
                     better = _filename_from_cd(cd)
@@ -144,7 +144,7 @@ class Downloader:
                     mode = "ab" if resume_pos else "wb"
                     start_time = time.time()
                     with open(local_filename, mode) as f:
-                        for chunk in r.iter_content(chunk_size=1024 * 512):
+                        for chunk in r.iter_content(chunk_size=1024 * 1024):
                             if chunk:
                                 f.write(chunk)
                                 downloaded += len(chunk)
@@ -156,8 +156,8 @@ class Downloader:
                                     progress_callback(-1, speed)
                     return str(local_filename)
             except Exception as e:
-                if attempt == 2:
-                    raise RuntimeError(f"Descarga directa falló después de 3 intentos: {e}")
+                if attempt == 4:
+                    raise RuntimeError(f"Descarga directa falló después de 5 intentos: {e}")
                 time.sleep(2)
         return str(local_filename)
 
@@ -167,9 +167,10 @@ class Downloader:
             "quiet": True,
             "no_warnings": True,
             "http_headers": {"User-Agent": DEFAULT_UA},
-            "concurrent_fragment_downloads": 8,
-            "retries": 10,
-            "fragment_retries": 10,
+            "concurrent_fragment_downloads": 16,
+            "retries": 15,
+            "fragment_retries": 15,
+            "socket_timeout": 60,
         }
         if self.proxy:
             ydl_opts["proxy"] = self.proxy
