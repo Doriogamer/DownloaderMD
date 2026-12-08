@@ -1,0 +1,113 @@
+## [1.73.0] - 2026-12-08
+
+### Mejorado
+- Fragmentos concurrentes de yt-dlp aumentados a 32 para mayor velocidad
+- Descargas directas: chunks de 2MB, timeout de 240s, 6 reintentos
+- Reintentos aumentados en yt-dlp (20)
+- Requisito yt-dlp actualizado a >=2026.12.6
+- Versión unificada a 1.73.0
+- Mejoras de estabilidad y velocidad
+
+## [1.72.0] - 2026-12-06
+
+### Mejorado
+- Fragmentos concurrentes de yt-dlp aumentados a 16 para mayor velocidad
+- Descargas directas: chunks de 1MB, timeout de 180s, 5 reintentos
+- Reintentos aumentados en yt-dlp (15)
+- Versión unificada a 1.72.0
+- Mejoras menores de estabilidad
+
+## [1.71.0] - 2026-12-05
+
+### Mejorado
+- Velocidad de descarga mostrada en tiempo real en la GUI
+- Botón para limpiar el historial
+- Fragmentos concurrentes de yt-dlp aumentados a 8
+- Descargas directas: chunks de 512KB, 3 reintentos, mejor manejo de proxy
+- Más extensiones reconocidas (.ass, .m3u8)
+- Versión unificada a 1.71.0
+- Requisito yt-dlp actualizado a >=2026.12.4
+
+## [1.70.0] - 2026-12-04
+
+### Mejorado
+- User-Agent actualizado a Chrome 159.0.8154.59
+- Descargas directas: chunks de 256KB y timeout de 120s
+- Fragmentos concurrentes de yt-dlp aumentados a 5
+- Versión unificada a 1.70.0 en todos los archivos
+
+## [1.69.0] - 2026-12-01
+
+### Mejorado
+- GUI ampliada: campos para cookies.txt y proxy directamente en la interfaz
+- Mejor manejo de progreso indeterminado (modo indeterminate)
+- Descargas directas: chunks más grandes (128KB), timeout 90s, más extensiones (.srt, .vtt)
+- Detección de sitios de vídeo ampliada (incluye Threads)
+- Fragments concurrentes en yt-dlp (4)
+- Configuración persistente de cookies y proxy
+- Version unificada a 1.69.0
+
+## [1.68.0] - 2026-11-30
+
+### Cambiado
+- Version 1.68.0
+- User-Agent HTTP mantenido en Chrome 159 (estable actual)
+- Requisito yt-dlp >=2026.11.23 (ultima estable)
+- Mas extensiones reconocidas para links directos (.epub, .cbz, .cbr)
+- Documentacion y pagina de GitHub Pages alineados a 1.68.0
+
+## [1.67.0] - 2026-11-29
+
+### Mejorado
+- Mejor extracción de nombres de archivo desde Content-Disposition en descargas directas
+- Soporte de calidad 2160p (4K) en la GUI
+- Manejo más robusto de reanudación (Range / 206)
+- Chunks más grandes y timeout aumentado en descargas directas
+- Más extensiones reconocidas para links directos
+- Documentación y versión unificadas a 1.67.0
+
+## [1.66.0] - 2026-11-28
+
+### Cambiado
+- Version 1.66.0
+- Unificación de versión en todos los archivos (engine, setup, README, index)
+- Mejor manejo de nombres de archivo en descargas directas (decodificación URL)
+- Más extensiones soportadas en detección de links directos
+- Opción de calidad 1440p en la GUI
+- Limpieza de archivos sobrantes del antiguo packing base64
+- Documentación y página de GitHub Pages alineados a 1.66.0
+
+## [1.65.0] - 2026-11-27
+
+### Cambiado
+- Version 1.65.0
+- User-Agent HTTP actualizado a Chrome 159
+- Mejor detección de enlaces directos (más extensiones y sitios)
+- Documentación alineada a 1.65.0
+
+## [1.64.0] - 2026-11-26
+
+### Cambiado
+- Version 1.64.0
+- User-Agent HTTP actualizado a Chrome 158 (versión estable actual)
+- Mejor detección de enlaces directos (más extensiones)
+- Documentación y página de GitHub Pages alineados a 1.64.0
+
+## [1.63.0] - 2026-11-25
+
+### Cambiado
+- Version 1.63.0
+- Reescrito el motor como código limpio y abierto en engine.py (eliminado packing base64 roto)
+- User-Agent HTTP actualizado a Chrome 131
+- GUI mejorada con CustomTkinter (modo oscuro, progreso, historial)
+- Soporte básico de reanudación en enlaces directos
+- CLI más robusto
+- Documentación y página de GitHub Pages alineados a 1.63.0
+
+## [1.62.0] - 2026-11-24
+
+### Cambiado
+- Version 1.62.0
+- Requisito yt-dlp actualizado a >=2026.11.23 (ultima estable)
+- User-Agent HTTP actualizado a Chrome 158 (version estable reciente)
+- Documentacion y pagina de GitHub Pages alineados a 1.62.0
