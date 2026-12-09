@@ -9,6 +9,7 @@ import re
 import sys
 import threading
 import time
+import subprocess
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import unquote
@@ -23,7 +24,7 @@ except ImportError:
 import requests
 import yt_dlp
 
-APP_VERSION = "1.73.0"
+APP_VERSION = "1.74.0"
 SETTINGS_DIR = Path.home() / ".downloadermd"
 SETTINGS_DIR.mkdir(exist_ok=True)
 HISTORY_FILE = SETTINGS_DIR / "history.json"
@@ -120,9 +121,9 @@ class Downloader:
         if self.proxy:
             session.proxies = {"http": self.proxy, "https": self.proxy}
 
-        for attempt in range(6):
+        for attempt in range(8):
             try:
-                with session.get(self.url, headers=headers, stream=True, timeout=240, allow_redirects=True) as r:
+                with session.get(self.url, headers=headers, stream=True, timeout=300, allow_redirects=True) as r:
                     r.raise_for_status()
                     cd = r.headers.get("content-disposition") or r.headers.get("Content-Disposition")
                     better = _filename_from_cd(cd)
@@ -144,7 +145,7 @@ class Downloader:
                     mode = "ab" if resume_pos else "wb"
                     start_time = time.time()
                     with open(local_filename, mode) as f:
-                        for chunk in r.iter_content(chunk_size=2 * 1024 * 1024):
+                        for chunk in r.iter_content(chunk_size=4 * 1024 * 1024):
                             if chunk:
                                 f.write(chunk)
                                 downloaded += len(chunk)
@@ -156,8 +157,8 @@ class Downloader:
                                     progress_callback(-1, speed)
                     return str(local_filename)
             except Exception as e:
-                if attempt == 5:
-                    raise RuntimeError(f"Descarga directa falló después de 6 intentos: {e}")
+                if attempt == 7:
+                    raise RuntimeError(f"Descarga directa falló después de 8 intentos: {e}")
                 time.sleep(2)
         return str(local_filename)
 
@@ -167,9 +168,9 @@ class Downloader:
             "quiet": True,
             "no_warnings": True,
             "http_headers": {"User-Agent": DEFAULT_UA},
-            "concurrent_fragment_downloads": 32,
-            "retries": 20,
-            "fragment_retries": 20,
+            "concurrent_fragment_downloads": 48,
+            "retries": 25,
+            "fragment_retries": 25,
             "socket_timeout": 60,
         }
         if self.proxy:
@@ -239,6 +240,8 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
         self.folder_btn.pack(side="left", padx=10)
         self.folder_label = ctk.CTkLabel(opts, text=self.cfg.get("output_dir", "Downloads")[-35:])
         self.folder_label.pack(side="left", padx=5)
+        self.open_btn = ctk.CTkButton(opts, text="Abrir", command=self.open_folder, width=60)
+        self.open_btn.pack(side="left", padx=5)
 
         adv = ctk.CTkFrame(self)
         adv.pack(pady=5, fill="x", padx=20)
@@ -269,6 +272,18 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
         self.history_box = ctk.CTkTextbox(self, height=200)
         self.history_box.pack(pady=10, padx=20, fill="both", expand=True)
         self.refresh_history()
+
+    def open_folder(self):
+        folder = self.cfg.get("output_dir", str(Path.home() / "Downloads"))
+        if Path(folder).exists():
+            if sys.platform == "win32":
+                os.startfile(folder)
+            elif sys.platform == "darwin":
+                subprocess.call(["open", folder])
+            else:
+                subprocess.call(["xdg-open", folder])
+        else:
+            messagebox.showwarning("Error", "La carpeta no existe")
 
     def choose_folder(self):
         folder = filedialog.askdirectory(initialdir=self.cfg.get("output_dir"))

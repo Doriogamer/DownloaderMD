@@ -5,7 +5,7 @@ Interfaz grafica moderna. Funciona en Windows 10+. Rapido, facil y sin complicac
 
 ![Python](https://img.shields.io/badge/Python-3.11+-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
-![Version](https://img.shields.io/badge/Version-1.73.0-brightgreen)
+![Version](https://img.shields.io/badge/Version-1.74.0-brightgreen)
 ![Status](https://img.shields.io/badge/Status-Active-success)
 
 ---
@@ -16,7 +16,7 @@ Interfaz grafica moderna. Funciona en Windows 10+. Rapido, facil y sin complicac
 - **📑 Playlists**: Descarga listas de reproduccion
 - **🎵 Audio**: Extrae audio en mp3, m4a, opus, wav o flac (requiere ffmpeg)
 - **🌐 Enlaces directos**: Descarga cualquier archivo desde un link directo. Reanuda si el archivo ya existe a medias. Mejor detección de nombre de archivo. Muestra velocidad.
-- **🎨 Interfaz moderna**: GUI estilo chat, intuitiva con CustomTkinter (incluye 4K). Soporte de cookies y proxy. Botón para limpiar historial.
+- **🎨 Interfaz moderna**: GUI estilo chat, intuitiva con CustomTkinter (incluye 4K). Soporte de cookies y proxy. Botón para limpiar historial y abrir carpeta.
 - **💻 Multiplataforma**: Windows, Linux y macOS
 - **📜 Historial**: Ultimas descargas en history.json
 - **🍪 Cookies**: soporte para cookies
@@ -59,6 +59,7 @@ python main.py
 4. Elige la calidad (hasta 2160p) y la carpeta de destino
 5. Opcional: configura cookies.txt y/o proxy
 6. Pulsa **DESCARGAR**
+7. Usa el botón **Abrir** para ver la carpeta de descargas
 
 ### Linea de comandos
 

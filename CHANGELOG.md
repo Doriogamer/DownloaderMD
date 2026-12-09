@@ -1,3 +1,13 @@
+## [1.74.0] - 2026-12-09
+
+### Mejorado
+- Fragmentos concurrentes de yt-dlp aumentados a 48 para mayor velocidad
+- Descargas directas: chunks de 4MB, timeout de 300s, 8 reintentos
+- Reintentos aumentados en yt-dlp (25)
+- Botón "Abrir" en la GUI para abrir la carpeta de descargas
+- Versión unificada a 1.74.0
+- Mejoras de estabilidad y velocidad
+
 ## [1.73.0] - 2026-12-08
 
 ### Mejorado
