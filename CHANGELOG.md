@@ -1,3 +1,16 @@
+## [1.75.0] - 2026-12-10
+
+### Mejorado
+- Botón CANCELAR en la GUI para detener descargas en curso
+- Selector de formato de audio (mp3, m4a, opus, wav, flac) en la interfaz
+- Fragmentos concurrentes de yt-dlp aumentados a 64
+- Descargas directas: chunks de 8MB, timeout de 360s, 10 reintentos
+- Reintentos aumentados en yt-dlp (30)
+- User-Agent actualizado
+- Mejor manejo de cancelación en descargas directas y yt-dlp
+- Versión unificada a 1.75.0
+- Mejoras de estabilidad y velocidad
+
 ## [1.74.0] - 2026-12-09
 
 ### Mejorado
