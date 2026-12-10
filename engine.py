@@ -24,13 +24,13 @@ except ImportError:
 import requests
 import yt_dlp
 
-APP_VERSION = "1.74.0"
+APP_VERSION = "1.75.0"
 SETTINGS_DIR = Path.home() / ".downloadermd"
 SETTINGS_DIR.mkdir(exist_ok=True)
 HISTORY_FILE = SETTINGS_DIR / "history.json"
 CONFIG_FILE = SETTINGS_DIR / "config.json"
 
-DEFAULT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.59 Safari/537.36"
+DEFAULT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Safari/537.36"
 
 def load_config():
     if CONFIG_FILE.exists():
@@ -42,6 +42,7 @@ def load_config():
         "output_dir": str(Path.home() / "Downloads"),
         "format": "video",
         "quality": "720",
+        "audio_format": "mp3",
         "cookies": "",
         "proxy": ""
     }
@@ -93,6 +94,10 @@ class Downloader:
         self.cookies = cookies
         self.proxy = proxy
         self.extra_opts = extra_opts or {}
+        self._cancel = False
+
+    def cancel(self):
+        self._cancel = True
 
     def is_direct_link(self):
         video_sites = ("youtube", "youtu.be", "tiktok", "instagram", "twitter", "x.com", "facebook", "vimeo", "twitch", "soundcloud", "reddit", "dailymotion", "bilibili", "threads")
@@ -121,9 +126,11 @@ class Downloader:
         if self.proxy:
             session.proxies = {"http": self.proxy, "https": self.proxy}
 
-        for attempt in range(8):
+        for attempt in range(10):
+            if self._cancel:
+                raise RuntimeError("Descarga cancelada")
             try:
-                with session.get(self.url, headers=headers, stream=True, timeout=300, allow_redirects=True) as r:
+                with session.get(self.url, headers=headers, stream=True, timeout=360, allow_redirects=True) as r:
                     r.raise_for_status()
                     cd = r.headers.get("content-disposition") or r.headers.get("Content-Disposition")
                     better = _filename_from_cd(cd)
@@ -145,7 +152,9 @@ class Downloader:
                     mode = "ab" if resume_pos else "wb"
                     start_time = time.time()
                     with open(local_filename, mode) as f:
-                        for chunk in r.iter_content(chunk_size=4 * 1024 * 1024):
+                        for chunk in r.iter_content(chunk_size=8 * 1024 * 1024):
+                            if self._cancel:
+                                raise RuntimeError("Descarga cancelada")
                             if chunk:
                                 f.write(chunk)
                                 downloaded += len(chunk)
@@ -157,8 +166,8 @@ class Downloader:
                                     progress_callback(-1, speed)
                     return str(local_filename)
             except Exception as e:
-                if attempt == 7:
-                    raise RuntimeError(f"Descarga directa falló después de 8 intentos: {e}")
+                if self._cancel or attempt == 9:
+                    raise RuntimeError(f"Descarga directa falló después de 10 intentos: {e}")
                 time.sleep(2)
         return str(local_filename)
 
@@ -168,10 +177,10 @@ class Downloader:
             "quiet": True,
             "no_warnings": True,
             "http_headers": {"User-Agent": DEFAULT_UA},
-            "concurrent_fragment_downloads": 48,
-            "retries": 25,
-            "fragment_retries": 25,
-            "socket_timeout": 60,
+            "concurrent_fragment_downloads": 64,
+            "retries": 30,
+            "fragment_retries": 30,
+            "socket_timeout": 90,
         }
         if self.proxy:
             ydl_opts["proxy"] = self.proxy
@@ -194,6 +203,8 @@ class Downloader:
         ydl_opts.update(self.extra_opts)
 
         def hook(d):
+            if self._cancel:
+                raise yt_dlp.utils.DownloadError("Descarga cancelada por el usuario")
             if d["status"] == "downloading" and progress_callback:
                 total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
                 downloaded = d.get("downloaded_bytes", 0)
@@ -216,14 +227,15 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
             return
         super().__init__()
         self.title(f"DownloaderMD v{APP_VERSION}")
-        self.geometry("820x680")
+        self.geometry("860x720")
         ctk.set_appearance_mode("dark")
         ctk.set_default_color_theme("blue")
 
         self.cfg = load_config()
         self.protocol("WM_DELETE_WINDOW", self.on_close)
+        self.current_dl = None
 
-        self.url_entry = ctk.CTkEntry(self, placeholder_text="Pega el link aquí (YouTube, TikTok, link directo...)", width=640)
+        self.url_entry = ctk.CTkEntry(self, placeholder_text="Pega el link aquí (YouTube, TikTok, link directo...)", width=680)
         self.url_entry.pack(pady=10, padx=20)
 
         opts = ctk.CTkFrame(self)
@@ -231,37 +243,42 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
 
         self.format_var = ctk.StringVar(value=self.cfg.get("format", "video"))
         ctk.CTkRadioButton(opts, text="Video", variable=self.format_var, value="video").pack(side="left", padx=10)
-        ctk.CTkRadioButton(opts, text="Audio (MP3)", variable=self.format_var, value="audio").pack(side="left", padx=10)
+        ctk.CTkRadioButton(opts, text="Audio", variable=self.format_var, value="audio").pack(side="left", padx=10)
 
         self.quality_var = ctk.StringVar(value=self.cfg.get("quality", "720"))
-        ctk.CTkComboBox(opts, values=["360", "480", "720", "1080", "1440", "2160", "best"], variable=self.quality_var, width=100).pack(side="left", padx=10)
+        ctk.CTkComboBox(opts, values=["360", "480", "720", "1080", "1440", "2160", "best"], variable=self.quality_var, width=90).pack(side="left", padx=5)
 
-        self.folder_btn = ctk.CTkButton(opts, text="Carpeta", command=self.choose_folder, width=80)
-        self.folder_btn.pack(side="left", padx=10)
-        self.folder_label = ctk.CTkLabel(opts, text=self.cfg.get("output_dir", "Downloads")[-35:])
+        self.audio_format_var = ctk.StringVar(value=self.cfg.get("audio_format", "mp3"))
+        ctk.CTkComboBox(opts, values=["mp3", "m4a", "opus", "wav", "flac"], variable=self.audio_format_var, width=80).pack(side="left", padx=5)
+
+        self.folder_btn = ctk.CTkButton(opts, text="Carpeta", command=self.choose_folder, width=70)
+        self.folder_btn.pack(side="left", padx=5)
+        self.folder_label = ctk.CTkLabel(opts, text=self.cfg.get("output_dir", "Downloads")[-30:])
         self.folder_label.pack(side="left", padx=5)
-        self.open_btn = ctk.CTkButton(opts, text="Abrir", command=self.open_folder, width=60)
+        self.open_btn = ctk.CTkButton(opts, text="Abrir", command=self.open_folder, width=50)
         self.open_btn.pack(side="left", padx=5)
 
         adv = ctk.CTkFrame(self)
         adv.pack(pady=5, fill="x", padx=20)
         ctk.CTkLabel(adv, text="Cookies:").pack(side="left", padx=5)
-        self.cookies_entry = ctk.CTkEntry(adv, placeholder_text="archivo cookies.txt (opcional)", width=220)
+        self.cookies_entry = ctk.CTkEntry(adv, placeholder_text="archivo cookies.txt (opcional)", width=200)
         self.cookies_entry.insert(0, self.cfg.get("cookies", ""))
         self.cookies_entry.pack(side="left", padx=5)
         ctk.CTkButton(adv, text="...", width=30, command=self.choose_cookies).pack(side="left")
 
         ctk.CTkLabel(adv, text="Proxy:").pack(side="left", padx=(15,5))
-        self.proxy_entry = ctk.CTkEntry(adv, placeholder_text="http://proxy:puerto", width=180)
+        self.proxy_entry = ctk.CTkEntry(adv, placeholder_text="http://proxy:puerto", width=160)
         self.proxy_entry.insert(0, self.cfg.get("proxy", ""))
         self.proxy_entry.pack(side="left", padx=5)
 
         btn_frame = ctk.CTkFrame(self)
         btn_frame.pack(pady=8)
-        self.dl_btn = ctk.CTkButton(btn_frame, text="DESCARGAR", command=self.start_download, height=40, width=200)
-        self.dl_btn.pack(side="left", padx=10)
-        self.clear_btn = ctk.CTkButton(btn_frame, text="Limpiar historial", command=self.clear_hist, width=140, fg_color="gray")
-        self.clear_btn.pack(side="left", padx=10)
+        self.dl_btn = ctk.CTkButton(btn_frame, text="DESCARGAR", command=self.start_download, height=40, width=160)
+        self.dl_btn.pack(side="left", padx=5)
+        self.cancel_btn = ctk.CTkButton(btn_frame, text="CANCELAR", command=self.cancel_download, height=40, width=120, fg_color="#c0392b")
+        self.cancel_btn.pack(side="left", padx=5)
+        self.clear_btn = ctk.CTkButton(btn_frame, text="Limpiar historial", command=self.clear_hist, width=130, fg_color="gray")
+        self.clear_btn.pack(side="left", padx=5)
 
         self.progress = ctk.CTkProgressBar(self)
         self.progress.pack(pady=5, padx=20, fill="x")
@@ -269,7 +286,7 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
         self.status = ctk.CTkLabel(self, text="Listo")
         self.status.pack(pady=5)
 
-        self.history_box = ctk.CTkTextbox(self, height=200)
+        self.history_box = ctk.CTkTextbox(self, height=220)
         self.history_box.pack(pady=10, padx=20, fill="both", expand=True)
         self.refresh_history()
 
@@ -301,8 +318,8 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
     def refresh_history(self):
         hist = load_history()
         self.history_box.delete("1.0", "end")
-        for h in hist[:15]:
-            self.history_box.insert("end", f"{h.get('time', '')} - {h.get('title', h.get('url', ''))[:80]}\n")
+        for h in hist[:20]:
+            self.history_box.insert("end", f"{h.get('time', '')} - {h.get('title', h.get('url', ''))[:90]}\n")
 
     def clear_hist(self):
         clear_history()
@@ -315,19 +332,26 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
             messagebox.showwarning("Error", "Pega un link primero")
             return
         self.dl_btn.configure(state="disabled")
+        self.cancel_btn.configure(state="normal")
         self.status.configure(text="Descargando...")
         self.progress.set(0)
         threading.Thread(target=self._do_download, args=(url,), daemon=True).start()
+
+    def cancel_download(self):
+        if self.current_dl:
+            self.current_dl.cancel()
+            self.status.configure(text="Cancelando...")
 
     def _do_download(self, url):
         try:
             cookies = self.cookies_entry.get().strip() or None
             proxy = self.proxy_entry.get().strip() or None
-            dl = Downloader(
+            self.current_dl = Downloader(
                 url=url,
                 output_dir=self.cfg.get("output_dir", str(Path.home() / "Downloads")),
                 format_=self.format_var.get(),
                 quality=self.quality_var.get(),
+                audio_format=self.audio_format_var.get(),
                 cookies=cookies,
                 proxy=proxy,
             )
@@ -343,7 +367,7 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
                     self.after(0, lambda: self.progress.set(p / 100))
                     spd = f" | {speed/1024/1024:.1f} MB/s" if speed else ""
                     self.after(0, lambda: self.status.configure(text=f"Descargando {p:.1f}%{spd}"))
-            result = dl.download(cb)
+            result = self.current_dl.download(cb)
             entry = {
                 "time": datetime.now().strftime("%Y-%m-%d %H:%M"),
                 "url": url,
@@ -354,15 +378,22 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
             self.after(0, lambda: self.status.configure(text=f"Completado: {Path(result).name}"))
             self.after(0, self.refresh_history)
         except Exception as e:
-            self.after(0, lambda: messagebox.showerror("Error", str(e)))
-            self.after(0, lambda: self.status.configure(text="Error"))
+            err = str(e)
+            if "cancel" in err.lower():
+                self.after(0, lambda: self.status.configure(text="Cancelado"))
+            else:
+                self.after(0, lambda: messagebox.showerror("Error", err))
+                self.after(0, lambda: self.status.configure(text="Error"))
         finally:
+            self.current_dl = None
             self.after(0, lambda: self.dl_btn.configure(state="normal"))
+            self.after(0, lambda: self.cancel_btn.configure(state="disabled"))
             self.after(0, lambda: self.progress.stop())
 
     def on_close(self):
         self.cfg["format"] = self.format_var.get()
         self.cfg["quality"] = self.quality_var.get()
+        self.cfg["audio_format"] = self.audio_format_var.get()
         self.cfg["cookies"] = self.cookies_entry.get().strip()
         self.cfg["proxy"] = self.proxy_entry.get().strip()
         save_config(self.cfg)
@@ -374,6 +405,7 @@ def main():
     parser.add_argument("-o", "--output", default=None, help="Carpeta de salida")
     parser.add_argument("--format", choices=["video", "audio", "mp3"], default="video")
     parser.add_argument("--quality", default="720")
+    parser.add_argument("--audio-format", default="mp3")
     parser.add_argument("--audio-quality", default="320")
     parser.add_argument("--cookies", default=None)
     parser.add_argument("--proxy", default=None)
@@ -400,6 +432,7 @@ def main():
         output_dir=out,
         format_="audio" if args.format in ("audio", "mp3") else "video",
         quality=args.quality,
+        audio_format=args.audio_format if args.format in ("audio", "mp3") else "mp3",
         audio_quality=args.audio_quality,
         cookies=args.cookies or cfg.get("cookies") or None,
         proxy=args.proxy or cfg.get("proxy") or None,
