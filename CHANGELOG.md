@@ -1,3 +1,13 @@
+## [1.77.0] - 2026-12-12
+
+### Mejorado
+- Fragmentos concurrentes de yt-dlp aumentados a 128 para mayor velocidad
+- Descargas directas: chunks de 32MB, timeout de 600s, 16 reintentos
+- Reintentos aumentados en yt-dlp (50)
+- User-Agent actualizado
+- Versión unificada a 1.77.0
+- Mejoras de estabilidad y velocidad
+
 ## [1.76.0] - 2026-12-11
 
 ### Mejorado
