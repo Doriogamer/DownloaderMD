@@ -1,3 +1,15 @@
+## [1.80.0] - 2026-12-15
+
+### Mejorado
+- Fragmentos concurrentes de yt-dlp aumentados a 256 para mayor velocidad
+- Descargas directas: chunks de 64MB, timeout de 720s, 24 reintentos
+- Reintentos aumentados en yt-dlp (100) y socket_timeout a 180s
+- User-Agent actualizado a Chrome 163
+- Más sitios de vídeo reconocidos (Rumble, Odysee)
+- Más extensiones para links directos (.ts)
+- Versión unificada a 1.80.0
+- Mejoras de estabilidad y velocidad
+
 ## [1.79.0] - 2026-12-14
 
 ### Mejorado
