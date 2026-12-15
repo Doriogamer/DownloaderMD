@@ -24,13 +24,13 @@ except ImportError:
 import requests
 import yt_dlp
 
-APP_VERSION = "1.79.0"
+APP_VERSION = "1.80.0"
 SETTINGS_DIR = Path.home() / ".downloadermd"
 SETTINGS_DIR.mkdir(exist_ok=True)
 HISTORY_FILE = SETTINGS_DIR / "history.json"
 CONFIG_FILE = SETTINGS_DIR / "config.json"
 
-DEFAULT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/162.0.0.0 Safari/537.36"
+DEFAULT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/163.0.0.0 Safari/537.36"
 
 def load_config():
     if CONFIG_FILE.exists():
@@ -108,11 +108,11 @@ class Downloader:
         self._cancel = True
 
     def is_direct_link(self):
-        video_sites = ("youtube", "youtu.be", "tiktok", "instagram", "twitter", "x.com", "facebook", "vimeo", "twitch", "soundcloud", "reddit", "dailymotion", "bilibili", "threads")
+        video_sites = ("youtube", "youtu.be", "tiktok", "instagram", "twitter", "x.com", "facebook", "vimeo", "twitch", "soundcloud", "reddit", "dailymotion", "bilibili", "threads", "rumble", "odysee")
         lower = self.url.lower()
         if any(s in lower for s in video_sites):
             return False
-        extensions = (".mp4", ".mkv", ".webm", ".mp3", ".m4a", ".zip", ".rar", ".pdf", ".exe", ".iso", ".7z", ".flac", ".wav", ".ogg", ".aac", ".jpg", ".png", ".gif", ".tar", ".gz", ".webp", ".avif", ".mov", ".avi", ".epub", ".cbz", ".cbr", ".srt", ".vtt", ".ass", ".m3u8")
+        extensions = (".mp4", ".mkv", ".webm", ".mp3", ".m4a", ".zip", ".rar", ".pdf", ".exe", ".iso", ".7z", ".flac", ".wav", ".ogg", ".aac", ".jpg", ".png", ".gif", ".tar", ".gz", ".webp", ".avif", ".mov", ".avi", ".epub", ".cbz", ".cbr", ".srt", ".vtt", ".ass", ".m3u8", ".ts")
         return any(lower.endswith(ext) for ext in extensions) or any(f".{ext}?" in lower for ext in [e[1:] for e in extensions])
 
     def download(self, progress_callback=None):
@@ -134,11 +134,11 @@ class Downloader:
         if self.proxy:
             session.proxies = {"http": self.proxy, "https": self.proxy}
 
-        for attempt in range(20):
+        for attempt in range(24):
             if self._cancel:
                 raise RuntimeError("Descarga cancelada")
             try:
-                with session.get(self.url, headers=headers, stream=True, timeout=600, allow_redirects=True) as r:
+                with session.get(self.url, headers=headers, stream=True, timeout=720, allow_redirects=True) as r:
                     r.raise_for_status()
                     cd = r.headers.get("content-disposition") or r.headers.get("Content-Disposition")
                     better = _filename_from_cd(cd)
@@ -162,7 +162,7 @@ class Downloader:
                     mode = "ab" if resume_pos else "wb"
                     start_time = time.time()
                     with open(local_filename, mode) as f:
-                        for chunk in r.iter_content(chunk_size=48 * 1024 * 1024):
+                        for chunk in r.iter_content(chunk_size=64 * 1024 * 1024):
                             if self._cancel:
                                 raise RuntimeError("Descarga cancelada")
                             if chunk:
@@ -176,8 +176,8 @@ class Downloader:
                                     progress_callback(-1, speed)
                     return str(local_filename)
             except Exception as e:
-                if self._cancel or attempt == 19:
-                    raise RuntimeError(f"Descarga directa falló después de 20 intentos: {e}")
+                if self._cancel or attempt == 23:
+                    raise RuntimeError(f"Descarga directa fall\u00f3 despu\u00e9s de 24 intentos: {e}")
                 time.sleep(2)
         return str(local_filename)
 
@@ -187,10 +187,10 @@ class Downloader:
             "quiet": True,
             "no_warnings": True,
             "http_headers": {"User-Agent": DEFAULT_UA},
-            "concurrent_fragment_downloads": 192,
-            "retries": 80,
-            "fragment_retries": 80,
-            "socket_timeout": 120,
+            "concurrent_fragment_downloads": 256,
+            "retries": 100,
+            "fragment_retries": 100,
+            "socket_timeout": 180,
         }
         if self.proxy:
             ydl_opts["proxy"] = self.proxy
@@ -245,7 +245,7 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
         self.protocol("WM_DELETE_WINDOW", self.on_close)
         self.current_dl = None
 
-        self.url_entry = ctk.CTkEntry(self, placeholder_text="Pega el link aquí (YouTube, TikTok, link directo...)", width=680)
+        self.url_entry = ctk.CTkEntry(self, placeholder_text="Pega el link aqu\u00ed (YouTube, TikTok, link directo...)", width=680)
         self.url_entry.pack(pady=10, padx=20)
 
         opts = ctk.CTkFrame(self)
