@@ -1,3 +1,15 @@
+## [1.81.0] - 2026-12-16
+
+### Mejorado
+- Fragmentos concurrentes de yt-dlp aumentados a 384 para mayor velocidad
+- Descargas directas: chunks de 128MB, timeout de 900s, 32 reintentos
+- Reintentos aumentados en yt-dlp (120) y socket_timeout a 240s
+- User-Agent actualizado a Chrome 164
+- Más sitios de vídeo reconocidos (Kick, NicoVideo, BitChute)
+- Soporte de subtítulos (opción en GUI y CLI, idiomas es/en/all)
+- Versión unificada a 1.81.0
+- Mejoras de estabilidad y velocidad
+
 ## [1.80.0] - 2026-12-15
 
 ### Mejorado
