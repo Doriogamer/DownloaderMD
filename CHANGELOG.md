@@ -1,3 +1,15 @@
+## [1.82.0] - 2026-12-17
+
+### Mejorado
+- Fragmentos concurrentes de yt-dlp aumentados a 512 para mayor velocidad
+- Descargas directas: chunks de 256MB, timeout de 1200s, 48 reintentos
+- Reintentos aumentados en yt-dlp (150) y socket_timeout a 300s
+- User-Agent actualizado a Chrome 165
+- Más sitios de vídeo reconocidos (Streamable, Imgur, Patreon)
+- Soporte de miniaturas (opción en GUI y CLI, writethumbnail)
+- Versión unificada a 1.82.0
+- Mejoras de estabilidad y velocidad
+
 ## [1.81.0] - 2026-12-16
 
 ### Mejorado

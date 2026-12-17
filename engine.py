@@ -24,13 +24,13 @@ except ImportError:
 import requests
 import yt_dlp
 
-APP_VERSION = "1.81.0"
+APP_VERSION = "1.82.0"
 SETTINGS_DIR = Path.home() / ".downloadermd"
 SETTINGS_DIR.mkdir(exist_ok=True)
 HISTORY_FILE = SETTINGS_DIR / "history.json"
 CONFIG_FILE = SETTINGS_DIR / "config.json"
 
-DEFAULT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/164.0.0.0 Safari/537.36"
+DEFAULT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/165.0.0.0 Safari/537.36"
 
 def load_config():
     if CONFIG_FILE.exists():
@@ -44,6 +44,7 @@ def load_config():
         "quality": "720",
         "audio_format": "mp3",
         "subtitles": False,
+        "thumbnail": False,
         "cookies": "",
         "proxy": ""
     }
@@ -92,7 +93,7 @@ def sanitize_filename(name: str) -> str:
 
 class Downloader:
     def __init__(self, url, output_dir, format_="video", quality="720", audio_format="mp3", audio_quality="320",
-                 cookies=None, proxy=None, extra_opts=None, subtitles=False):
+                 cookies=None, proxy=None, extra_opts=None, subtitles=False, thumbnail=False):
         self.url = url
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
@@ -104,13 +105,14 @@ class Downloader:
         self.proxy = proxy
         self.extra_opts = extra_opts or {}
         self.subtitles = subtitles
+        self.thumbnail = thumbnail
         self._cancel = False
 
     def cancel(self):
         self._cancel = True
 
     def is_direct_link(self):
-        video_sites = ("youtube", "youtu.be", "tiktok", "instagram", "twitter", "x.com", "facebook", "vimeo", "twitch", "soundcloud", "reddit", "dailymotion", "bilibili", "threads", "rumble", "odysee", "kick.com", "twitch.tv", "nicovideo", "bitchute")
+        video_sites = ("youtube", "youtu.be", "tiktok", "instagram", "twitter", "x.com", "facebook", "vimeo", "twitch", "soundcloud", "reddit", "dailymotion", "bilibili", "threads", "rumble", "odysee", "kick.com", "twitch.tv", "nicovideo", "bitchute", "streamable", "imgur", "patreon")
         lower = self.url.lower()
         if any(s in lower for s in video_sites):
             return False
@@ -136,11 +138,11 @@ class Downloader:
         if self.proxy:
             session.proxies = {"http": self.proxy, "https": self.proxy}
 
-        for attempt in range(32):
+        for attempt in range(48):
             if self._cancel:
                 raise RuntimeError("Descarga cancelada")
             try:
-                with session.get(self.url, headers=headers, stream=True, timeout=900, allow_redirects=True) as r:
+                with session.get(self.url, headers=headers, stream=True, timeout=1200, allow_redirects=True) as r:
                     r.raise_for_status()
                     cd = r.headers.get("content-disposition") or r.headers.get("Content-Disposition")
                     better = _filename_from_cd(cd)
@@ -164,7 +166,7 @@ class Downloader:
                     mode = "ab" if resume_pos else "wb"
                     start_time = time.time()
                     with open(local_filename, mode) as f:
-                        for chunk in r.iter_content(chunk_size=128 * 1024 * 1024):
+                        for chunk in r.iter_content(chunk_size=256 * 1024 * 1024):
                             if self._cancel:
                                 raise RuntimeError("Descarga cancelada")
                             if chunk:
@@ -179,7 +181,7 @@ class Downloader:
                     return str(local_filename)
             except Exception as e:
                 if self._cancel or attempt == 31:
-                    raise RuntimeError(f"Descarga directa falló después de 32 intentos: {e}")
+                    raise RuntimeError(f"Descarga directa falló después de 48 intentos: {e}")
                 time.sleep(2)
         return str(local_filename)
 
@@ -189,10 +191,10 @@ class Downloader:
             "quiet": True,
             "no_warnings": True,
             "http_headers": {"User-Agent": DEFAULT_UA},
-            "concurrent_fragment_downloads": 384,
-            "retries": 120,
-            "fragment_retries": 120,
-            "socket_timeout": 240,
+            "concurrent_fragment_downloads": 512,
+            "retries": 150,
+            "fragment_retries": 150,
+            "socket_timeout": 300,
         }
         if self.proxy:
             ydl_opts["proxy"] = self.proxy
@@ -216,6 +218,9 @@ class Downloader:
             ydl_opts["writesubtitles"] = True
             ydl_opts["writeautomaticsub"] = True
             ydl_opts["subtitleslangs"] = ["es", "en", "all"]
+
+        if self.thumbnail:
+            ydl_opts["writethumbnail"] = True
 
         ydl_opts.update(self.extra_opts)
 
@@ -270,6 +275,9 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
 
         self.subtitles_var = ctk.BooleanVar(value=self.cfg.get("subtitles", False))
         ctk.CTkCheckBox(opts, text="Subs", variable=self.subtitles_var).pack(side="left", padx=5)
+
+        self.thumbnail_var = ctk.BooleanVar(value=self.cfg.get("thumbnail", False))
+        ctk.CTkCheckBox(opts, text="Thumb", variable=self.thumbnail_var).pack(side="left", padx=5)
 
         self.folder_btn = ctk.CTkButton(opts, text="Carpeta", command=self.choose_folder, width=70)
         self.folder_btn.pack(side="left", padx=5)
@@ -375,6 +383,7 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
                 cookies=cookies,
                 proxy=proxy,
                 subtitles=self.subtitles_var.get(),
+                thumbnail=self.thumbnail_var.get(),
             )
             def cb(p, speed=0):
                 if p < 0:
@@ -416,6 +425,7 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
         self.cfg["quality"] = self.quality_var.get()
         self.cfg["audio_format"] = self.audio_format_var.get()
         self.cfg["subtitles"] = self.subtitles_var.get()
+        self.cfg["thumbnail"] = self.thumbnail_var.get()
         self.cfg["cookies"] = self.cookies_entry.get().strip()
         self.cfg["proxy"] = self.proxy_entry.get().strip()
         save_config(self.cfg)
@@ -432,6 +442,7 @@ def main():
     parser.add_argument("--cookies", default=None)
     parser.add_argument("--proxy", default=None)
     parser.add_argument("--subtitles", action="store_true", help="Descargar subtítulos")
+    parser.add_argument("--thumbnail", action="store_true", help="Descargar miniatura")
     parser.add_argument("--show-history", action="store_true")
     args = parser.parse_args()
 
@@ -460,6 +471,7 @@ def main():
         cookies=args.cookies or cfg.get("cookies") or None,
         proxy=args.proxy or cfg.get("proxy") or None,
         subtitles=args.subtitles or cfg.get("subtitles", False),
+        thumbnail=args.thumbnail or cfg.get("thumbnail", False),
     )
     print(f"Descargando {args.url} ...")
     try:
