@@ -5,7 +5,7 @@ Interfaz grafica moderna. Funciona en Windows 10+. Rapido, facil y sin complicac
 
 ![Python](https://img.shields.io/badge/Python-3.11+-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
-![Version](https://img.shields.io/badge/Version-1.82.0-brightgreen)
+![Version](https://img.shields.io/badge/Version-1.83.0-brightgreen)
 ![Status](https://img.shields.io/badge/Status-Active-success)
 
 ---
@@ -16,7 +16,7 @@ Interfaz grafica moderna. Funciona en Windows 10+. Rapido, facil y sin complicac
 - **📑 Playlists**: Descarga listas de reproduccion
 - **🎵 Audio**: Extrae audio en mp3, m4a, opus, wav o flac (requiere ffmpeg). Selector de formato en la GUI
 - **📝 Subtítulos**: Opción para descargar subtítulos (es/en/all) y miniaturas
-- **🌐 Enlaces directos**: Descarga cualquier archivo desde un link directo. Reanuda si el archivo ya existe a medias. Mejor detección de nombre de archivo (sanitizado). Muestra velocidad. Chunks de 256MB y 48 reintentos
+- **🌐 Enlaces directos**: Descarga cualquier archivo desde un link directo. Reanuda si el archivo ya existe a medias. Mejor detección de nombre de archivo (sanitizado). Muestra velocidad. Chunks de 8MB y reintentos razonables
 - **🎨 Interfaz moderna**: GUI estilo chat, intuitiva con CustomTkinter (incluye 4K). Soporte de cookies y proxy. Botón para limpiar historial, abrir carpeta, **CANCELAR** descarga y checkbox de subtítulos
 - **💻 Multiplataforma**: Windows, Linux y macOS
 - **📜 Historial**: Ultimas descargas en history.json
