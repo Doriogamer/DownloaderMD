@@ -255,11 +255,11 @@ class DownloaderGUI(ctk.CTk if HAS_GUI else object):
         super().__init__()
         self.title(f"DownloaderMD v{APP_VERSION}")
         self.geometry("860x720")
+        self.cfg = load_config()
         mode = self.cfg.get("theme", "dark")
         ctk.set_appearance_mode(mode)
         ctk.set_default_color_theme("blue")
 
-        self.cfg = load_config()
         self.protocol("WM_DELETE_WINDOW", self.on_close)
         self.current_dl = None
 
