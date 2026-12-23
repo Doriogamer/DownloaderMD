@@ -1,3 +1,12 @@
+## [1.87.0] - 2026-12-23
+
+### Mejorado
+- Corregida la lógica de selección de formato (audio vs video)
+- User-Agent actualizado a Chrome 132
+- Añadido concurrent_fragment_downloads=8 para descargas yt-dlp más rápidas
+- Dependencia yt-dlp actualizada a >=2026.12.12
+- Versión de la aplicación a 1.87.0
+
 ## [1.86.0] - 2026-12-22
 
 ### Mejorado
