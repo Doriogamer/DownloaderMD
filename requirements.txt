@@ -1,1 +1,4 @@
-PLACEHOLDER
+yt-dlp>=2026.10.21
+requests>=2.32.0
+customtkinter>=5.2.2
+Pillow>=10.4.0
