@@ -1,4 +1,0 @@
-yt-dlp>=2026.12.12
-requests>=2.32.0
-customtkinter>=5.2.2
-Pillow>=10.4.0
