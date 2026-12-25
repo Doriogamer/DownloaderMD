@@ -1,3 +1,12 @@
+## [1.89.0] - 2026-12-25
+
+### Mejorado
+- User-Agent actualizado a Chrome 160
+- concurrent_fragment_downloads aumentado a 16 para descargas yt-dlp más rápidas
+- Chunks de descarga directa aumentados a 16MB
+- Dependencia yt-dlp actualizada a >=2026.12.12
+- Versión de la aplicación a 1.89.0
+
 ## [1.88.0] - 2026-12-24
 
 ### Mejorado

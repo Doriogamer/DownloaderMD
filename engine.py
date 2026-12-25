@@ -24,13 +24,13 @@ except ImportError:
 import requests
 import yt_dlp
 
-APP_VERSION = "1.88.0"
+APP_VERSION = "1.89.0"
 SETTINGS_DIR = Path.home() / ".downloadermd"
 SETTINGS_DIR.mkdir(exist_ok=True)
 HISTORY_FILE = SETTINGS_DIR / "history.json"
 CONFIG_FILE = SETTINGS_DIR / "config.json"
 
-DEFAULT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+DEFAULT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Safari/537.36"
 
 def load_config():
     if CONFIG_FILE.exists():
@@ -147,7 +147,7 @@ class Downloader:
             downloaded = existing
             start_time = time.time()
             with open(filepath, mode) as f:
-                for chunk in r.iter_content(chunk_size=8 * 1024 * 1024):
+                for chunk in r.iter_content(chunk_size=16 * 1024 * 1024):
                     if self.cancel_event.is_set():
                         return None
                     if chunk:
@@ -183,7 +183,7 @@ class Downloader:
             "no_warnings": False,
             "quiet": False,
             "http_headers": {"User-Agent": DEFAULT_UA},
-            "concurrent_fragment_downloads": 8,
+            "concurrent_fragment_downloads": 16,
         }
 
         if opts.get("proxy"):

@@ -5,7 +5,7 @@ Interfaz grafica moderna. Funciona en Windows 10+. Rapido, facil y sin complicac
 
 ![Python](https://img.shields.io/badge/Python-3.11+-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
-![Version](https://img.shields.io/badge/Version-1.88.0-brightgreen)
+![Version](https://img.shields.io/badge/Version-1.89.0-brightgreen)
 ![Status](https://img.shields.io/badge/Status-Active-success)
 
 ---
@@ -16,7 +16,7 @@ Interfaz grafica moderna. Funciona en Windows 10+. Rapido, facil y sin complicac
 - **📑 Playlists**: Descarga listas de reproduccion (con límite opcional)
 - **🎵 Audio**: Extrae audio en mp3, m4a, opus, wav o flac (requiere ffmpeg). Selector de formato en la GUI
 - **📝 Subtítulos**: Opción para descargar subtítulos (es/en/all) y miniaturas
-- **🌐 Enlaces directos**: Descarga cualquier archivo desde un link directo. Reanuda si el archivo ya existe a medias. Mejor detección de nombre de archivo (sanitizado). Muestra velocidad. Chunks de 8MB
+- **🌐 Enlaces directos**: Descarga cualquier archivo desde un link directo. Reanuda si el archivo ya existe a medias. Mejor detección de nombre de archivo (sanitizado). Muestra velocidad. Chunks de 16MB
 - **🎨 Interfaz moderna**: GUI estilo moderno con CustomTkinter (incluye temas claro/oscuro). Soporte de cookies y proxy. Botón para limpiar, abrir carpeta, **CANCELAR** descarga
 - **💻 Multiplataforma**: Windows, Linux y macOS
 - **📜 Historial**: Ultimas descargas en history.json
@@ -76,7 +76,7 @@ python main.py "https://ejemplo.com/archivo.zip" --cookies cookies.txt --proxy h
 ## 📦 Dependencias
 
 ```
-yt-dlp>=2025.1.1
+yt-dlp>=2026.12.12
 requests>=2.32.0
 customtkinter>=5.2.2
 Pillow>=10.4.0
