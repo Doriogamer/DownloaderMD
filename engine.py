@@ -24,13 +24,13 @@ except ImportError:
 import requests
 import yt_dlp
 
-APP_VERSION = "1.90.0"
+APP_VERSION = "1.91.0"
 SETTINGS_DIR = Path.home() / ".downloadermd"
 SETTINGS_DIR.mkdir(exist_ok=True)
 HISTORY_FILE = SETTINGS_DIR / "history.json"
 CONFIG_FILE = SETTINGS_DIR / "config.json"
 
-DEFAULT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.0.0 Safari/537.36"
+DEFAULT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/162.0.0.0 Safari/537.36"
 
 def load_config():
     if CONFIG_FILE.exists():
