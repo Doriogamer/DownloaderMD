@@ -5,7 +5,7 @@ Interfaz grafica moderna. Funciona en Windows 10+. Rapido, facil y sin complicac
 
 ![Python](https://img.shields.io/badge/Python-3.11+-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
-![Version](https://img.shields.io/badge/Version-1.90.0-brightgreen)
+![Version](https://img.shields.io/badge/Version-1.91.0-brightgreen)
 ![Status](https://img.shields.io/badge/Status-Active-success)
 
 ---
@@ -78,8 +78,8 @@ python main.py "https://ejemplo.com/archivo.zip" --cookies cookies.txt --proxy h
 ```
 yt-dlp>=2026.12.12
 requests>=2.32.0
-customtkinter>=5.2.2
-Pillow>=10.4.0
+customtkinter>=6.0.0
+Pillow>=13.0.0
 ```
 
 ---
