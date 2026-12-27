@@ -1,3 +1,10 @@
+## [1.91.0] - 2026-12-27
+
+### Mejorado
+- Dependencias actualizadas: customtkinter >=6.0.0, Pillow >=13.0.0
+- User-Agent actualizado a Chrome 162
+- Versión de la aplicación a 1.91.0
+
 ## [1.90.0] - 2026-12-26
 
 ### Mejorado
