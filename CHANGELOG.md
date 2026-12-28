@@ -1,3 +1,10 @@
+## [1.92.0] - 2026-12-28
+
+### Mejorado
+- User-Agent actualizado a Chrome 163
+- Versión de la aplicación a 1.92.0
+- Pequeñas mejoras de estabilidad
+
 ## [1.91.0] - 2026-12-27
 
 ### Mejorado
