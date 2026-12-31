@@ -1,3 +1,11 @@
+## [1.94.0] - 2026-12-31
+
+### Mejorado
+- User-Agent actualizado a Chrome 160 (versión early stable actual)
+- Versión de la aplicación a 1.94.0
+- Pequeñas mejoras de estabilidad y alineación con versiones reales de Chrome
+- Documentación y metadatos actualizados
+
 ## [1.93.0] - 2026-12-29
 
 ### Mejorado
