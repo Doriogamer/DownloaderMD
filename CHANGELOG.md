@@ -1,3 +1,13 @@
+## [1.96.0] - 2027-01-02
+
+### Mejorado
+- Motor completo reescrito e implementado en `engine.py` (GUI CustomTkinter + CLI + yt-dlp + descargas directas)
+- User-Agent actualizado a Chrome 161
+- Descargas directas con reanudación, chunks de 32 MB y progreso en tiempo real
+- Soporte robusto de playlists, subtítulos, miniaturas, cookies y proxy
+- Historial persistente y cancelación de descargas
+- Versión de la aplicación a 1.96.0
+
 ## [1.95.0] - 2027-01-01
 
 ### Mejorado
